@@ -50,6 +50,20 @@ in YouTube Studio in order to be able to manipulate it.
 
 [ytapi]: https://developers.google.com/youtube/v3/live/docs/liveBroadcasts/transition
 
+## Stream status
+
+Each broadcast with a bound stream has a variable `broadcast_<id>_stream_status`
+holding the status YouTube reports for that stream: `active` (YouTube is
+receiving video), `inactive` (it isn't), `ready`, `created` or `error`.
+
+The **Stream bound to broadcast is receiving data** feedback is true while the
+stream's status is `active`. It's a boolean feedback, so it can color a button
+or be used as a condition in a trigger (for example, to go live only once your
+encoder is connected).
+
+Like stream health, the status is updated on each refresh interval. Use the
+**Refresh broadcast/stream feedbacks** action to update it immediately.
+
 ## Configuration
 
 To use Companion to manipulate the YouTube broadcasts in a YouTube channel,

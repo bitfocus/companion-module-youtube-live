@@ -6,7 +6,7 @@ import { YoutubeConnector, Transition } from './youtube.js';
 import type { FakeYouTube } from './__tests__/mock/fake-youtube.js';
 import type { StateMemory } from './cache.js';
 import { BroadcastLifecycle } from './lifecycle.js';
-import { StreamHealth, Visibility } from './types.js';
+import { StreamHealth, StreamStatus, Visibility } from './types.js';
 vi.mock('@googleapis/youtube', async () => {
 	return import('./__mocks__/@googleapis/youtube.js');
 });
@@ -59,10 +59,12 @@ const memory: StateMemory = {
 		sA: {
 			Id: 'sA',
 			Health: StreamHealth.Good,
+			Status: StreamStatus.Active,
 		},
 		sB: {
 			Id: 'sB',
 			Health: StreamHealth.Bad,
+			Status: StreamStatus.Inactive,
 		},
 	},
 	UnfinishedBroadcasts: [],
@@ -269,14 +271,36 @@ describe('Queries', () => {
 			return Promise.resolve({
 				data: {
 					items: [
-						{ id: 'sA', status: { healthStatus: { status: 'good' } } },
-						{ id: 'sB', status: { healthStatus: { status: 'bad' } } },
+						{ id: 'sA', status: { healthStatus: { status: 'good' }, streamStatus: 'active' } },
+						{ id: 'sB', status: { healthStatus: { status: 'bad' }, streamStatus: 'inactive' } },
 					],
 				},
 			});
 		});
 		await expect(instance.listBoundStreams(memory.Broadcasts)).resolves.toStrictEqual(memory.Streams);
 		expect(mock.liveStreams.list).toHaveBeenCalledTimes(1);
+	});
+
+	test('bound stream status: missing or unknown values count as inactive', async () => {
+		mock.liveStreams.list.mockResolvedValue({
+			data: {
+				items: [
+					{ id: 'sA', status: { healthStatus: { status: 'good' } } },
+					{ id: 'sB', status: { healthStatus: { status: 'good' }, streamStatus: 'somethingNew' } },
+				],
+			},
+		});
+		const streams = await instance.listBoundStreams(memory.Broadcasts);
+		expect(streams.sA.Status).toBe(StreamStatus.Inactive);
+		expect(streams.sB.Status).toBe(StreamStatus.Inactive);
+	});
+
+	test.each(Object.values(StreamStatus))('bound stream status: %s is passed through', async (status) => {
+		mock.liveStreams.list.mockResolvedValue({
+			data: { items: [{ id: 'sA', status: { healthStatus: { status: 'good' }, streamStatus: status } }] },
+		});
+		const streams = await instance.listBoundStreams(memory.Broadcasts);
+		expect(streams.sA.Status).toBe(status);
 	});
 });
 

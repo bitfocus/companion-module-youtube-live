@@ -22,6 +22,26 @@ export enum StreamHealth {
 }
 
 /**
+ * Status of a YouTube live stream (`status.streamStatus`): whether YouTube is receiving data on it.
+ */
+export enum StreamStatus {
+	/** The stream has been created but is not ready to receive data yet. */
+	Created = 'created',
+
+	/** The stream is ready to receive data. */
+	Ready = 'ready',
+
+	/** The stream is receiving data. */
+	Active = 'active',
+
+	/** The stream is not receiving data. */
+	Inactive = 'inactive',
+
+	/** The stream has a configuration error. */
+	Error = 'error',
+}
+
+/**
  * Privacy/visibility status of a YouTube broadcast.
  */
 export enum Visibility {

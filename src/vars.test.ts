@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { declareVars, getBroadcastVars, getStreamVars, exportVars, type VariableContent } from './vars.js';
 import type { Broadcast, StateMemory } from './cache.js';
 import { BroadcastLifecycle } from './lifecycle.js';
-import { StreamHealth, Visibility } from './types.js';
+import { StreamHealth, StreamStatus, Visibility } from './types.js';
 import type { CompanionVariableDefinition } from '@companion-module/base';
 import { clone } from './common.js';
 
@@ -28,6 +28,7 @@ const SampleMemory: StateMemory = {
 		streamID: {
 			Id: 'streamID',
 			Health: StreamHealth.Good,
+			Status: StreamStatus.Inactive,
 		},
 	},
 	UnfinishedBroadcasts: [],
@@ -183,6 +184,18 @@ describe('Variable values', () => {
 			const output = getBroadcastVars(memory);
 			expect(output[0].name.length).toBeGreaterThan(0);
 		});
+	});
+
+	test('Stream status variable carries the status of the bound stream', () => {
+		const memory: StateMemory = clone(SampleMemory);
+		memory.Streams.streamID.Status = StreamStatus.Active;
+		const output = getStreamVars(memory.Broadcasts.broadcastID, memory.Streams.streamID);
+		expect(output).toContainEqual({ name: 'broadcast_broadcastID_stream_status', value: 'active' });
+	});
+
+	test('Stream status variable is declared for each broadcast', () => {
+		const result = declareVars(SampleMemory, 0);
+		expect(result).toContainEqual(expect.objectContaining({ variableId: 'broadcast_broadcastID_stream_status' }));
 	});
 
 	test('All health strings have nonzero length', () => {
