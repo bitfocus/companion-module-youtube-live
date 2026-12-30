@@ -5,7 +5,7 @@ import type { YoutubeAPI } from './youtube.js';
 import { type ModuleBase, Core } from './core.js';
 import { sleep } from './common.js';
 import type { StateMemory } from './cache.js';
-import { StreamHealth, Visibility } from './types.js';
+import { StreamHealth, StreamStatus, Visibility } from './types.js';
 import { BroadcastLifecycle } from './lifecycle.js';
 import { makeMockModule } from './__tests__/mock/module.js';
 import { makeMockYT } from './__tests__/mock/youtube-api.js';
@@ -37,6 +37,7 @@ describe('Miscellaneous', () => {
 				sA: {
 					Id: 'sA',
 					Health: StreamHealth.Good,
+					Status: StreamStatus.Inactive,
 				},
 			},
 			UnfinishedBroadcasts: [
@@ -180,6 +181,7 @@ describe('Starting tests on broadcasts', () => {
 				sA: {
 					Id: 'sA',
 					Health: StreamHealth.Good,
+					Status: StreamStatus.Inactive,
 				},
 			},
 			UnfinishedBroadcasts: [],
@@ -277,6 +279,7 @@ describe('Going live with broadcasts', () => {
 				sA: {
 					Id: 'sA',
 					Health: StreamHealth.Good,
+					Status: StreamStatus.Inactive,
 				},
 			},
 			UnfinishedBroadcasts: [],
@@ -380,6 +383,7 @@ describe('Finishing live broadcasts', () => {
 				sA: {
 					Id: 'sA',
 					Health: StreamHealth.Good,
+					Status: StreamStatus.Inactive,
 				},
 			},
 			UnfinishedBroadcasts: [],
@@ -446,6 +450,7 @@ describe('Toggling live broadcasts', () => {
 				sA: {
 					Id: 'sA',
 					Health: StreamHealth.Good,
+					Status: StreamStatus.Inactive,
 				},
 			},
 			UnfinishedBroadcasts: [],

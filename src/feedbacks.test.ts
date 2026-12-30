@@ -5,8 +5,12 @@ import { afterAll, afterEach, beforeEach, describe, expect, type MockedObject, t
 import { listFeedbacks } from './feedbacks.js';
 import type { StateMemory } from './cache.js';
 import { BroadcastLifecycle } from './lifecycle.js';
-import { StreamHealth, Visibility } from './types.js';
-import type { CompanionFeedbackAdvancedEvent, CompanionAdvancedFeedbackResult } from '@companion-module/base';
+import { StreamHealth, StreamStatus, Visibility } from './types.js';
+import type {
+	CompanionAdvancedFeedbackResult,
+	CompanionFeedbackAdvancedEvent,
+	CompanionFeedbackBooleanEvent,
+} from '@companion-module/base';
 import { Blue, Green, Red, Yellow } from './colors.js';
 import { clone } from './common.js';
 import { type ModuleBase, Core } from './core.js';
@@ -40,6 +44,7 @@ const SampleMemory: StateMemory = {
 		abcd: {
 			Id: 'abcd',
 			Health: StreamHealth.Good,
+			Status: StreamStatus.Inactive,
 		},
 	},
 	UnfinishedBroadcasts: [],
@@ -90,6 +95,7 @@ describe('Common tests', () => {
 		});
 		expect(feedbacks).toHaveProperty('broadcast_status');
 		expect(feedbacks).toHaveProperty('broadcast_bound_stream_health');
+		expect(feedbacks).toHaveProperty('broadcast_bound_stream_active');
 	});
 });
 
@@ -414,5 +420,59 @@ describe('Stream health feedback', () => {
 		const result = await feedbacks.broadcast_bound_stream_health.callback(event, SampleContext);
 
 		expect(Object.keys(result)).toHaveLength(0);
+	});
+});
+
+//
+// STREAM ACTIVE TESTS
+//
+
+describe('Stream active feedback', () => {
+	let core: Core;
+
+	beforeEach(async () => {
+		const memory: StateMemory = clone(SampleMemory);
+		memory.Broadcasts.unbound = { ...memory.Broadcasts.test, Id: 'unbound', BoundStreamId: null };
+		core = new Core(vi.mocked(makeMockModule()), vi.mocked(makeMockYT(memory)), 100, 100);
+		await core.init();
+	});
+
+	afterEach(() => {
+		core.destroy();
+	});
+
+	async function isActive(broadcastId: string): Promise<boolean> {
+		const feedbacks = listFeedbacks({ broadcasts: core.Cache.Broadcasts, unfinishedCount: 0, core });
+		const event = {
+			id: 'abcd1234',
+			type: 'boolean',
+			feedbackId: 'broadcast_bound_stream_active',
+			options: { broadcast_id_is_text: true, broadcast_id: 'BAD', broadcast_id_text: broadcastId },
+			controlId: 'control0',
+		} as unknown as CompanionFeedbackBooleanEvent;
+		return feedbacks.broadcast_bound_stream_active.callback(event, SampleContext);
+	}
+
+	test('is boolean, so it can be used as a trigger condition', () => {
+		const feedbacks = listFeedbacks({ broadcasts: {}, unfinishedCount: 0, core: null });
+		expect(feedbacks.broadcast_bound_stream_active.type).toBe('boolean');
+	});
+
+	test('follows the status of the bound stream', async () => {
+		for (const status of Object.values(StreamStatus)) {
+			core.Cache.Streams.abcd.Status = status;
+			expect(await isActive('test')).toBe(status === StreamStatus.Active);
+		}
+	});
+
+	test('false for unbound or unknown broadcasts', async () => {
+		core.Cache.Streams.abcd.Status = StreamStatus.Active;
+		expect(await isActive('unbound')).toBe(false);
+		expect(await isActive('nope')).toBe(false);
+	});
+
+	test('false if the bound stream is not in the cache', async () => {
+		delete core.Cache.Streams.abcd;
+		expect(await isActive('test')).toBe(false);
 	});
 });

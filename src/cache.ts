@@ -1,4 +1,4 @@
-import type { BroadcastID, StreamHealth, StreamID, Visibility } from './types.js';
+import type { BroadcastID, StreamHealth, StreamID, StreamStatus, Visibility } from './types.js';
 import { BroadcastLifecycle } from './lifecycle.js';
 
 /**
@@ -48,6 +48,9 @@ export interface Stream {
 
 	/** Health metric of this stream */
 	Health: StreamHealth;
+
+	/** Whether the stream is currently receiving data */
+	Status: StreamStatus;
 }
 
 /** Map of all fetched broadcasts */

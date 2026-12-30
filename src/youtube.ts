@@ -2,7 +2,7 @@ import type { OAuth2Client } from 'google-auth-library';
 import { youtube, type youtube_v3 } from '@googleapis/youtube';
 import type { Broadcast, BroadcastMap, StreamMap } from './cache.js';
 import type { BroadcastLifecycle } from './lifecycle.js';
-import { type BroadcastID, type StreamHealth, Visibility } from './types.js';
+import { type BroadcastID, type StreamHealth, StreamStatus, Visibility } from './types.js';
 
 /**
  * Broadcast transition types
@@ -257,9 +257,13 @@ export class YoutubeConnector implements YoutubeAPI {
 			const id = item.id!;
 			const health = item.status!.healthStatus!.status! as StreamHealth;
 
+			const rawStatus = item.status?.streamStatus;
+			const status = Object.values(StreamStatus).find((s) => s === rawStatus) ?? StreamStatus.Inactive;
+
 			mapping[id] = {
 				Id: id,
 				Health: health,
+				Status: status,
 			};
 		});
 

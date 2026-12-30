@@ -32,6 +32,10 @@ export function declareVars(memory: StateMemory, unfinishedCnt: number): Compani
 				name: `Health of the stream bound to broadcast titled '${item.Name}'`,
 			},
 			{
+				variableId: `broadcast_${item.Id}_stream_status`,
+				name: `Status (active, inactive, ...) of the stream bound to broadcast titled '${item.Name}'`,
+			},
+			{
 				variableId: `broadcast_${item.Id}_visibility`,
 				name: `Visibility of the stream bound to broadcast titled '${item.Name}'`,
 			}
@@ -177,7 +181,12 @@ export function getStreamVars(broadcast: Broadcast, stream: Stream): VariableCon
 			break;
 	}
 
-	return [content];
+	const status: VariableContent = {
+		name: `broadcast_${broadcast.Id}_stream_status`,
+		value: stream.Status,
+	};
+
+	return [content, status];
 }
 
 /**
